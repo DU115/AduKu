@@ -1,0 +1,64 @@
+# Maven
+target/
+*.jar
+*.war
+*.ear
+*.class
+
+# IDE - IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# IDE - Eclipse
+.project
+.classpath
+.settings/
+bin/
+
+# IDE - VS Code
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+
+# Logs
+*.log
+logs/
+
+# Node.js - 前端项目
+node_modules/
+dist/
+.nuxt/
+.output/
+*.local
+
+# UniApp
+unpackage/
+
+# 环境配置
+.env.local
+.env.*.local
+
+# 编译产物
+*.class
+*.o
+*.so
+*.dll
+
+# 数据库
+*.sql.bak
+
+# Python 调试/测试脚本
+debug_bugs*.py
+test_*.py
+run_sql.py
+gen_*.py
+
+# package-lock
+package-lock.json

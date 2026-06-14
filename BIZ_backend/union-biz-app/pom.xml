@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.unionbiz</groupId>
+        <artifactId>union-biz</artifactId>
+        <version>1.0.0</version>
+    </parent>
+
+    <artifactId>union-biz-app</artifactId>
+    <packaging>jar</packaging>
+    <name>union-biz-app</name>
+    <description>聚商盈一体化电商系统 - 前台商城模块（H5/小程序端REST API）</description>
+
+    <dependencies>
+        <!-- 依赖业务服务模块 -->
+        <dependency>
+            <groupId>com.unionbiz</groupId>
+            <artifactId>union-biz-service</artifactId>
+        </dependency>
+
+        <!-- Spring Boot Starter (包含内嵌Tomcat) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>com.unionbiz.app.UnionBizAppApplication</mainClass>
+                    <excludes>
+                        <exclude>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                        </exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

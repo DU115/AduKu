@@ -1,0 +1,31 @@
+import request from '@/utils/request'
+
+/** 提现申请列表 */
+export function getWithdrawList(params) {
+  return request({ url: '/finance/withdraw/list', method: 'get', params })
+}
+
+/** 提现审核 */
+export function auditWithdraw(id, data) {
+  return request({ url: `/finance/withdraw/${id}/audit`, method: 'put', data })
+}
+
+/** 充值记录列表 */
+export function getRechargeLogs(params) {
+  return request({ url: '/finance/recharge/list', method: 'get', params })
+}
+
+/** 资金监控列表 */
+export function getBalanceLogs(params) {
+  return request({ url: '/finance/balance/list', method: 'get', params })
+}
+
+/** 佣金记录列表 */
+export function getCommissionLogs(params) {
+  return request({ url: '/finance/commission/list', method: 'get', params })
+}
+
+/** 财务概览 */
+export function getFinanceOverview() {
+  return request({ url: '/finance/overview', method: 'get' })
+}
