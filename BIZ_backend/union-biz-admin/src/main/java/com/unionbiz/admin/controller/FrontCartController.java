@@ -73,4 +73,11 @@ public class FrontCartController {
         int count = cartService.getCartCount(userId);
         return R.ok(Map.of("count", count));
     }
+
+    @DeleteMapping("/clear")
+    @Operation(summary = "清空购物车", description = "清空当前用户全部购物车商品")
+    public R<Void> clear(@RequestAttribute("userId") Long userId) {
+        cartService.clearAllCarts(userId);
+        return R.ok();
+    }
 }

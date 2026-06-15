@@ -69,8 +69,23 @@
       <view class="login-btn" :class="{ loading: isLogging }" @click="handleLogin">
         <text class="btn-text">{{ isLogging ? '登录中...' : '登 录' }}</text>
       </view>
-      <view class="login-tips">
-        <text class="tips-text">提示：首次登录将自动注册</text>
+
+      <!-- 注册入口 -->
+      <view class="register-link" @click="goRegister">
+        <text class="link-text">还没有账号？<text class="link-highlight">立即注册</text></text>
+      </view>
+
+      <!-- 分割线 -->
+      <view class="divider">
+        <view class="divider-line"></view>
+        <text class="divider-text">其他登录方式</text>
+        <view class="divider-line"></view>
+      </view>
+
+      <!-- 微信登录 -->
+      <view class="wechat-btn" @click="handleWechatLogin">
+        <text class="wechat-icon">微</text>
+        <text class="wechat-text">微信登录</text>
       </view>
     </view>
   </view>
@@ -78,7 +93,7 @@
 
 <script setup>
 import { ref } from 'vue'
-import { loginByPhone, loginByPassword, sendVerifyCode } from '@/api/user'
+import { loginByPhone, loginByPassword, loginByWechat } from '@/api/user'
 import { useUserStore } from '@/stores/user'
 
 const userStore = useUserStore()
@@ -98,6 +113,7 @@ const sendCode = async () => {
     return
   }
   try {
+    const { sendVerifyCode } = await import('@/api/user')
     const res = await sendVerifyCode(phone.value)
     // 开发环境：后端返回验证码，自动填充
     if (res.data && res.data.devMode === 'true') {
@@ -157,6 +173,38 @@ const handleLogin = async () => {
     isLogging.value = false
   }
 }
+
+const goRegister = () => {
+  uni.navigateTo({ url: '/pages/register/register' })
+}
+
+const handleWechatLogin = async () => {
+  // #ifdef H5
+  uni.showToast({ title: '微信登录功能暂未开放，敬请期待', icon: 'none', duration: 2000 })
+  // #endif
+
+  // #ifdef MP-WEIXIN
+  // 小程序环境下使用 wx.login 获取 code
+  uni.login({
+    provider: 'weixin',
+    success: async (loginRes) => {
+      try {
+        const res = await loginByWechat({ code: loginRes.code })
+        userStore.login(res.data.token, res.data.userInfo)
+        uni.showToast({ title: '登录成功', icon: 'success' })
+        setTimeout(() => {
+          uni.switchTab({ url: '/pages/index/index' })
+        }, 1000)
+      } catch (err) {
+        // 错误已在 request 中处理
+      }
+    },
+    fail: () => {
+      uni.showToast({ title: '微信授权失败', icon: 'none' })
+    }
+  })
+  // #endif
+}
 </script>
 
 <style scoped>
@@ -203,6 +251,52 @@ const handleLogin = async () => {
 .login-btn { width: 100%; height: 88rpx; background: linear-gradient(135deg, #ff6b35, #ff8c5a); border-radius: 44rpx; text-align: center; line-height: 88rpx; margin-top: 40rpx; }
 .login-btn.loading { opacity: 0.7; }
 .btn-text { color: #fff; font-size: 32rpx; font-weight: bold; }
-.login-tips { text-align: center; margin-top: 30rpx; }
-.tips-text { font-size: 24rpx; color: #999; }
+
+.register-link { text-align: center; margin-top: 30rpx; }
+.link-text { font-size: 28rpx; color: #999; }
+.link-highlight { color: #ff6b35; font-weight: bold; }
+
+.divider {
+  display: flex;
+  align-items: center;
+  margin: 50rpx 0 40rpx;
+}
+.divider-line {
+  flex: 1;
+  height: 1rpx;
+  background: #eee;
+}
+.divider-text {
+  font-size: 24rpx;
+  color: #ccc;
+  padding: 0 24rpx;
+}
+
+.wechat-btn {
+  width: 100%;
+  height: 88rpx;
+  border: 2rpx solid #07c160;
+  border-radius: 44rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16rpx;
+}
+.wechat-icon {
+  width: 48rpx;
+  height: 48rpx;
+  background: #07c160;
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+  font-weight: bold;
+}
+.wechat-text {
+  font-size: 30rpx;
+  color: #07c160;
+  font-weight: bold;
+}
 </style>

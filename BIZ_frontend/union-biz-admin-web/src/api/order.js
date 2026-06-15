@@ -17,7 +17,7 @@ export function deliverOrder(id, data) {
 
 /** 退款审核 */
 export function auditRefund(id, data) {
-  return request({ url: `/order/${id}/refund/audit`, method: 'put', data })
+  return request({ url: `/order/${id}/refund/audit`, method: 'post', params: data })
 }
 
 /** 订单状态统计 */

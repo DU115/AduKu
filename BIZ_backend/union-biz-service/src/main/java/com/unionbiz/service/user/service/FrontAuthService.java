@@ -11,6 +11,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Random;
+import java.util.regex.Pattern;
 
 /**
  * 前台用户认证服务层
@@ -82,6 +83,66 @@ public class FrontAuthService {
         }
 
         return user;
+    }
+
+    /**
+     * 用户注册
+     */
+    public User register(String nickname, String phone, String password, String code) {
+        // 参数校验
+        if (nickname == null || nickname.trim().isEmpty()) {
+            throw new BusinessException("用户名不能为空");
+        }
+        if (nickname.trim().length() < 2 || nickname.trim().length() > 20) {
+            throw new BusinessException("用户名长度为2-20个字符");
+        }
+        if (phone == null || !phone.matches("^1[3-9]\\d{9}$")) {
+            throw new BusinessException("请输入正确的手机号");
+        }
+        if (password == null || password.length() < 6 || password.length() > 20) {
+            throw new BusinessException("密码长度为6-20个字符");
+        }
+
+        // 校验验证码
+        String cachedCode = redisUtils.get(SMS_CODE_PREFIX + phone);
+        if (cachedCode == null) {
+            throw new BusinessException("验证码已过期，请重新获取");
+        }
+        if (!cachedCode.equals(code)) {
+            throw new BusinessException("验证码错误");
+        }
+        redisUtils.delete(SMS_CODE_PREFIX + phone);
+
+        // 检查手机号是否已注册
+        User existing = userMapper.selectOne(
+                new LambdaQueryWrapper<User>().eq(User::getPhone, phone));
+        if (existing != null) {
+            throw new BusinessException("该手机号已注册，请直接登录");
+        }
+
+        // 创建用户
+        User user = new User();
+        user.setNickname(nickname.trim());
+        user.setPhone(phone);
+        user.setPassword(passwordEncoder.encode(password));
+        user.setStatus(1);
+        user.setUserType("h5");
+        userMapper.insert(user);
+        log.info("用户注册成功，userId: {}, phone: {}, nickname: {}", user.getId(), phone, nickname);
+
+        return user;
+    }
+
+    /**
+     * 微信登录（骨架 - 待对接真实微信API）
+     */
+    public User loginByWechat(String code) {
+        // TODO: 通过code换取微信access_token → 获取用户信息
+        // 1. 用code调用微信接口获取 openid 和 access_token
+        // 2. 根据openid查询是否已有用户
+        // 3. 如果没有，创建新用户（微信昵称/头像）
+        // 4. 返回用户对象
+        throw new BusinessException("微信登录功能暂未开放，敬请期待");
     }
 
     /**

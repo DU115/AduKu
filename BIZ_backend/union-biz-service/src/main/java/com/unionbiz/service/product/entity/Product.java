@@ -73,4 +73,7 @@ public class Product extends BaseEntity {
 
     @Schema(description = "采集来源URL")
     private String collectUrl;
+
+    @Schema(description = "商品单位（如：件、箱、盒）")
+    private String unitName;
 }

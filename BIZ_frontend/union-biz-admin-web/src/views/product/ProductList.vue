@@ -73,7 +73,7 @@
                 :src="row.image"
                 fit="cover"
                 class="product-image"
-                :preview-src-list="row.image ? [row.image] : []"
+                :preview-src-list="getPreviewImages(row)"
               >
                 <template #error>
                   <div class="image-error">
@@ -209,6 +209,17 @@ const resetQuery = () => {
   queryParams.isShow = null
   queryParams.pageNum = 1
   fetchList()
+}
+
+const getPreviewImages = (row) => {
+  const images = []
+  if (row.image) images.push(row.image)
+  if (row.images && row.images.length > 0) {
+    row.images.forEach(img => {
+      if (img && !images.includes(img)) images.push(img)
+    })
+  }
+  return images
 }
 
 const handleSelectionChange = (rows) => {

@@ -67,9 +67,9 @@ public class OrderServiceImpl implements OrderService {
     );
 
     @Override
-    public R<List<OrderVO>> listOrders(OrderQueryDTO queryDTO) {
+    public R<Page<OrderVO>> listOrders(OrderQueryDTO queryDTO) {
         LambdaQueryWrapper<OrderInfo> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(queryDTO.getOrderNo() != null, OrderInfo::getOrderNo, queryDTO.getOrderNo());
+        wrapper.eq(queryDTO.getOrderNo() != null && !queryDTO.getOrderNo().isEmpty(), OrderInfo::getOrderNo, queryDTO.getOrderNo());
         wrapper.eq(queryDTO.getUserId() != null, OrderInfo::getUserId, queryDTO.getUserId());
         wrapper.eq(queryDTO.getStatus() != null, OrderInfo::getStatus, queryDTO.getStatus());
         wrapper.eq(queryDTO.getPayType() != null, OrderInfo::getPayType, queryDTO.getPayType());
@@ -81,8 +81,9 @@ public class OrderServiceImpl implements OrderService {
         Page<OrderInfo> page = new Page<>(queryDTO.getPageNum(), queryDTO.getPageSize());
         Page<OrderInfo> result = orderInfoMapper.selectPage(page, wrapper);
 
-        List<OrderVO> voList = result.getRecords().stream().map(this::convertToVO).collect(Collectors.toList());
-        return R.ok(voList);
+        Page<OrderVO> voPage = new Page<>(result.getCurrent(), result.getSize(), result.getTotal());
+        voPage.setRecords(result.getRecords().stream().map(this::convertToVO).collect(Collectors.toList()));
+        return R.ok(voPage);
     }
 
     @Override

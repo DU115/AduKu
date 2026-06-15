@@ -1,5 +1,6 @@
 package com.unionbiz.admin.modules.order.controller;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.unionbiz.admin.modules.order.dto.DeliverDTO;
 import com.unionbiz.admin.modules.order.dto.OrderQueryDTO;
 import com.unionbiz.admin.modules.order.service.OrderExcelService;
@@ -41,7 +42,7 @@ public class OrderController {
     @GetMapping("/list")
     @RequiresPermission(value = "order:list:view", description = "订单列表查询")
     @Operation(summary = "订单列表", description = "分页查询订单列表")
-    public R<List<OrderVO>> list(OrderQueryDTO queryDTO) {
+    public R<Page<OrderVO>> list(OrderQueryDTO queryDTO) {
         return orderService.listOrders(queryDTO);
     }
 

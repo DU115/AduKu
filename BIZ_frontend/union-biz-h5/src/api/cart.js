@@ -66,3 +66,13 @@ export function getCartCount() {
     method: 'GET'
   })
 }
+
+/**
+ * 清空购物车
+ */
+export function clearCart() {
+  return request({
+    url: '/cart/clear',
+    method: 'DELETE'
+  })
+}

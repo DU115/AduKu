@@ -23,7 +23,7 @@
     <view class="order-list">
       <view class="order-card" v-for="order in orderList" :key="order.id" @click="goDetail(order.id)">
         <view class="order-header">
-          <text class="order-no">订单号：{{ order.orderId }}</text>
+          <text class="order-no">订单号：{{ order.orderNo }}</text>
           <text class="order-status" :class="'status-' + order.status">{{ statusText(order.status) }}</text>
         </view>
         <view class="order-goods" v-if="order.orderProducts">
@@ -48,8 +48,9 @@
           <view class="order-actions">
             <view v-if="order.status === 0" class="action-btn primary" @click.stop="payOrder(order)">去付款</view>
             <view v-if="order.status === 0" class="action-btn" @click.stop="cancelOrd(order)">取消</view>
+            <view v-if="order.status === 1 || order.status === 2" class="action-btn" @click.stop="refundOrd(order)">申请退款</view>
             <view v-if="order.status === 2" class="action-btn primary" @click.stop="confirmOrd(order)">确认收货</view>
-            <view v-if="order.status === 3" class="action-btn" @click.stop="goDetail(order.id)">去评价</view>
+            <view v-if="order.status === 3" class="action-btn primary" @click.stop="goComment(order)">去评价</view>
             <view v-if="order.status === 6 || order.status === 7" class="action-btn" @click.stop="goDetail(order.id)">查看详情</view>
           </view>
         </view>
@@ -67,7 +68,7 @@
 <script setup>
 import { ref } from 'vue'
 import { onLoad, onReachBottom } from '@dcloudio/uni-app'
-import { getOrderList, cancelOrder, confirmOrder } from '@/api/order'
+import { getOrderList, getOrderDetail, cancelOrder, confirmOrder } from '@/api/order'
 
 const currentTab = ref(-1)
 const orderList = ref([])
@@ -129,6 +130,27 @@ const cancelOrd = (order) => {
       }
     }
   })
+}
+
+// 申请退款 - 跳转到详情页的退款弹窗
+const refundOrd = (order) => {
+  uni.navigateTo({ url: `/pages/order/detail?id=${order.id}` })
+}
+
+const goComment = async (order) => {
+  try {
+    const res = await getOrderDetail(order.id)
+    if (res.code === 200) {
+      const products = res.data.products || res.data.orderProducts || []
+      if (products.length > 0) {
+        uni.navigateTo({
+          url: `/pages/comment/submit?productId=${products[0].productId}&orderId=${order.id}`
+        })
+        return
+      }
+    }
+  } catch (e) {}
+  uni.showToast({ title: '暂无可评价商品', icon: 'none' })
 }
 
 const confirmOrd = (order) => {

@@ -239,4 +239,59 @@ public class FrontProductService {
                         .eq(UserFavorite::getUserId, userId)
                         .eq(UserFavorite::getProductId, productId)) > 0;
     }
+
+    /**
+     * 用户提交评论
+     *
+     * @param userId    用户ID
+     * @param productId 商品ID
+     * @param orderId   关联订单ID（可选）
+     * @param star      评分（1-5）
+     * @param content   评论内容
+     * @param pictures  评论图片列表（可选）
+     * @return 新增的评论记录
+     */
+    public ProductComment addComment(Long userId, Long productId, Long orderId, Integer star, String content, List<String> pictures) {
+        // 校验商品是否存在
+        Product product = productMapper.selectById(productId);
+        if (product == null || product.getDelFlag() == 1) {
+            throw new BusinessException("商品不存在");
+        }
+
+        // 校验评分
+        if (star == null || star < 1 || star > 5) {
+            throw new BusinessException("评分必须在1-5之间");
+        }
+
+        // 校验内容
+        if (content == null || content.isBlank()) {
+            throw new BusinessException("评论内容不能为空");
+        }
+
+        // 如果关联了订单，防重复评论
+        if (orderId != null) {
+            Long count = productCommentMapper.selectCount(
+                    new LambdaQueryWrapper<ProductComment>()
+                            .eq(ProductComment::getUserId, userId)
+                            .eq(ProductComment::getProductId, productId)
+                            .eq(ProductComment::getOrderId, orderId)
+                            .eq(ProductComment::getDelFlag, 0));
+            if (count > 0) {
+                throw new BusinessException("您已对该商品评价过");
+            }
+        }
+
+        ProductComment comment = new ProductComment();
+        comment.setUserId(userId);
+        comment.setProductId(productId);
+        comment.setOrderId(orderId);
+        comment.setStar(star);
+        comment.setContent(content);
+        comment.setPictures(pictures);
+        comment.setIsShow(1); // 默认显示
+        productCommentMapper.insert(comment);
+
+        log.info("用户提交评论成功，userId: {}, productId: {}, orderId: {}, star: {}", userId, productId, orderId, star);
+        return comment;
+    }
 }

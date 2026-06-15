@@ -41,8 +41,11 @@ import { payOrder } from '@/api/order'
 const orderId = ref(null)
 const totalPrice = ref('0.00')
 const payType = ref('balance')
+const paying = ref(false)
 
 const handlePay = async () => {
+  if (paying.value) return
+  paying.value = true
   try {
     uni.showLoading({ title: '支付中...' })
     await payOrder({
@@ -54,6 +57,8 @@ const handlePay = async () => {
   } catch (e) {
     uni.hideLoading()
     uni.redirectTo({ url: `/pages/order/pay-result?status=fail&orderId=${orderId.value}` })
+  } finally {
+    paying.value = false
   }
 }
 

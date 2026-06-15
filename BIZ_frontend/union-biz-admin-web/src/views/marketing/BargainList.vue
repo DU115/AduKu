@@ -25,7 +25,7 @@
         </el-table-column>
         <el-table-column label="底价" width="100" align="center">
           <template #default="{ row }">
-            <span class="text-danger">¥{{ row.floorPrice || '0.00' }}</span>
+            <span class="text-danger">¥{{ row.minPrice || '0.00' }}</span>
           </template>
         </el-table-column>
         <el-table-column label="活动时间" min-width="200">
@@ -60,8 +60,8 @@
         <el-form-item label="活动名称" prop="name">
           <el-input v-model="form.name" placeholder="请输入活动名称" />
         </el-form-item>
-        <el-form-item label="底价" prop="floorPrice">
-          <el-input-number v-model="form.floorPrice" :min="0" :precision="2" />
+        <el-form-item label="底价" prop="minPrice">
+          <el-input-number v-model="form.minPrice" :min="0" :precision="2" />
         </el-form-item>
         <el-form-item label="活动时间" prop="timeRange">
           <el-date-picker v-model="form.timeRange" type="datetimerange" range-separator="至" start-placeholder="开始时间" end-placeholder="结束时间" value-format="YYYY-MM-DD HH:mm:ss" />
@@ -103,10 +103,10 @@ const editId = ref(null)
 const formRef = ref(null)
 
 const searchForm = reactive({ name: '', status: '', pageNum: 1, pageSize: 10 })
-const form = reactive({ name: '', floorPrice: 0, timeRange: [], sort: 0, status: 1 })
+const form = reactive({ name: '', minPrice: 0, timeRange: [], sort: 0, status: 1 })
 const rules = {
   name: [{ required: true, message: '请输入活动名称', trigger: 'blur' }],
-  floorPrice: [{ required: true, message: '请输入底价', trigger: 'blur' }],
+  minPrice: [{ required: true, message: '请输入底价', trigger: 'blur' }],
   timeRange: [{ required: true, message: '请选择活动时间', trigger: 'change' }]
 }
 
@@ -126,7 +126,7 @@ function handleReset() {
 
 function handleAdd() {
   editId.value = null
-  Object.assign(form, { name: '', floorPrice: 0, timeRange: [], sort: 0, status: 1 })
+  Object.assign(form, { name: '', minPrice: 0, timeRange: [], sort: 0, status: 1 })
   dlgVisible.value = true
 }
 
@@ -135,9 +135,9 @@ async function handleEdit(row) {
   try {
     const res = await getBargainById(row.id)
     const d = res.data || row
-    Object.assign(form, { name: d.name, floorPrice: d.floorPrice, timeRange: [d.startTime, d.endTime], sort: d.sort || 0, status: d.status })
+    Object.assign(form, { name: d.name, minPrice: d.minPrice, timeRange: [d.startTime, d.endTime], sort: d.sort || 0, status: d.status })
   } catch {
-    Object.assign(form, { name: row.name, floorPrice: row.floorPrice, timeRange: [row.startTime, row.endTime], sort: row.sort || 0, status: row.status })
+    Object.assign(form, { name: row.name, minPrice: row.minPrice, timeRange: [row.startTime, row.endTime], sort: row.sort || 0, status: row.status })
   }
   dlgVisible.value = true
 }
@@ -148,7 +148,7 @@ async function handleSubmit() {
     if (!valid) return
     submitting.value = true
     try {
-      const data = { name: form.name, floorPrice: form.floorPrice, startTime: form.timeRange[0], endTime: form.timeRange[1], sort: form.sort, status: form.status }
+      const data = { name: form.name, minPrice: form.minPrice, startTime: form.timeRange[0], endTime: form.timeRange[1], sort: form.sort, status: form.status }
       if (editId.value) { await updateBargain(editId.value, data); ElMessage.success('更新成功') }
       else { await createBargain(data); ElMessage.success('新增成功') }
       dlgVisible.value = false

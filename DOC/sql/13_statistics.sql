@@ -27,6 +27,7 @@ CREATE TABLE `daily_statistics` (
     `user_growth_rate` DECIMAL(8,4) DEFAULT 0.0000 COMMENT '用户增长率（%）',
     `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_time` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `del_flag` TINYINT NOT NULL DEFAULT 0 COMMENT '删除标记：0-正常，1-已删除',
     UNIQUE KEY `uk_stat_date` (`stat_date`),
     INDEX `idx_stat_date` (`stat_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='每日数据统计汇总表';
@@ -50,6 +51,7 @@ CREATE TABLE `product_sales_rank` (
     `rank_change` INT DEFAULT 0 COMMENT '排名变化（正数上升，负数下降，0不变）',
     `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_time` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `del_flag` TINYINT NOT NULL DEFAULT 0 COMMENT '删除标记：0-正常，1-已删除',
     UNIQUE KEY `uk_date_product` (`stat_date`, `product_id`),
     INDEX `idx_stat_date` (`stat_date`),
     INDEX `idx_product_id` (`product_id`),

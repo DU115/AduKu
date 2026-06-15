@@ -133,8 +133,17 @@ public class CartService {
      */
     @Transactional(rollbackFor = Exception.class)
     public void updateNum(Long userId, Long cartId, Integer num) {
-        if (num == null || num < 1) {
-            throw new BusinessException("购买数量不能小于1");
+        if (num == null || num < 0) {
+            throw new BusinessException("购买数量不能小于0");
+        }
+
+        // 数量为0时，直接删除该购物车项
+        if (num == 0) {
+            getCartByIdAndUser(cartId, userId);
+            cartMapper.deleteById(cartId);
+            log.info("购物车数量减为0，自动删除，cartId: {}", cartId);
+            syncCartToRedis(userId);
+            return;
         }
 
         Cart cart = getCartByIdAndUser(cartId, userId);
@@ -236,6 +245,20 @@ public class CartService {
             log.info("清理购物车已下单项，userId: {}, count: {}", userId, cartIds.size());
             syncCartToRedis(userId);
         }
+    }
+
+    /**
+     * 清空用户全部购物车
+     *
+     * @param userId 用户ID
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void clearAllCarts(Long userId) {
+        cartMapper.delete(
+                new LambdaQueryWrapper<Cart>()
+                        .eq(Cart::getUserId, userId));
+        log.info("清空用户购物车，userId: {}", userId);
+        syncCartToRedis(userId);
     }
 
     /**

@@ -6,6 +6,7 @@ import com.unionbiz.common.dto.R;
 import com.unionbiz.service.marketing.entity.BargainActivity;
 import com.unionbiz.service.marketing.entity.CombinationActivity;
 import com.unionbiz.service.marketing.entity.SeckillActivity;
+import com.unionbiz.service.marketing.entity.SeckillProduct;
 import com.unionbiz.service.marketing.service.BargainService;
 import com.unionbiz.service.marketing.service.CombinationService;
 import com.unionbiz.service.marketing.service.SeckillService;
@@ -14,6 +15,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * 营销活动管理控制器（秒杀/砍价/拼团）
@@ -43,13 +47,9 @@ public class MarketingController {
 
     @GetMapping("/seckill/{id}")
     @RequiresPermission(value = "marketing:seckill:query", description = "秒杀活动详情查询")
-    @Operation(summary = "秒杀活动详情", description = "根据ID查询秒杀活动详情")
-    public R<SeckillActivity> seckillGetById(@PathVariable Long id) {
-        SeckillActivity activity = seckillService.getById(id);
-        if (activity == null) {
-            return R.fail("秒杀活动不存在");
-        }
-        return R.ok(activity);
+    @Operation(summary = "秒杀活动详情", description = "根据ID查询秒杀活动详情（含秒杀商品）")
+    public R<Map<String, Object>> seckillGetById(@PathVariable Long id) {
+        return R.ok(seckillService.getActivityDetail(id));
     }
 
     @PostMapping("/seckill")
@@ -77,14 +77,49 @@ public class MarketingController {
         return R.ok();
     }
 
+    // ==================== 秒杀商品 ====================
+
+    @GetMapping("/seckill/{activityId}/products")
+    @RequiresPermission(value = "marketing:seckill:list", description = "秒杀商品列表查询")
+    @Operation(summary = "秒杀商品列表", description = "查询活动下的秒杀商品列表")
+    public R<List<Map<String, Object>>> seckillProductList(@PathVariable Long activityId) {
+        return R.ok(seckillService.getSeckillProducts(activityId));
+    }
+
+    @PostMapping("/seckill/product")
+    @RequiresPermission(value = "marketing:seckill:add", description = "新增秒杀商品")
+    @Operation(summary = "新增秒杀商品", description = "新增秒杀商品")
+    public R<Void> seckillProductAdd(@Valid @RequestBody SeckillProduct seckillProduct) {
+        seckillService.addSeckillProduct(seckillProduct);
+        return R.ok();
+    }
+
+    @PutMapping("/seckill/product/{id}")
+    @RequiresPermission(value = "marketing:seckill:edit", description = "修改秒杀商品")
+    @Operation(summary = "修改秒杀商品", description = "修改秒杀商品信息")
+    public R<Void> seckillProductUpdate(@PathVariable Long id, @Valid @RequestBody SeckillProduct seckillProduct) {
+        seckillProduct.setId(id);
+        seckillService.updateSeckillProduct(seckillProduct);
+        return R.ok();
+    }
+
+    @DeleteMapping("/seckill/product/{id}")
+    @RequiresPermission(value = "marketing:seckill:remove", description = "删除秒杀商品")
+    @Operation(summary = "删除秒杀商品", description = "删除秒杀商品")
+    public R<Void> seckillProductDelete(@PathVariable Long id) {
+        seckillService.deleteSeckillProduct(id);
+        return R.ok();
+    }
+
     // ==================== 砍价活动 ====================
 
     @GetMapping("/bargain/list")
     @RequiresPermission(value = "marketing:bargain:list", description = "砍价活动列表查询")
     @Operation(summary = "砍价活动列表", description = "分页查询砍价活动列表")
     public R<?> bargainList(PageParam pageParam,
+                            @RequestParam(required = false) String name,
                             @RequestParam(required = false) Integer status) {
-        return R.ok(bargainService.getPage(pageParam, status));
+        return R.ok(bargainService.getPage(pageParam, name, status));
     }
 
     @GetMapping("/bargain/{id}")
@@ -129,8 +164,9 @@ public class MarketingController {
     @RequiresPermission(value = "marketing:combination:list", description = "拼团活动列表查询")
     @Operation(summary = "拼团活动列表", description = "分页查询拼团活动列表")
     public R<?> combinationList(PageParam pageParam,
+                                @RequestParam(required = false) String name,
                                 @RequestParam(required = false) Integer status) {
-        return R.ok(combinationService.getPage(pageParam, status));
+        return R.ok(combinationService.getPage(pageParam, name, status));
     }
 
     @GetMapping("/combination/{id}")

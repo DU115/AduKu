@@ -19,8 +19,11 @@ import org.springframework.stereotype.Service;
 @Service
 public class BargainService extends ServiceImpl<BargainActivityMapper, BargainActivity> {
 
-    public Page<BargainActivity> getPage(PageParam pageParam, Integer status) {
+    public Page<BargainActivity> getPage(PageParam pageParam, String name, Integer status) {
         LambdaQueryWrapper<BargainActivity> wrapper = new LambdaQueryWrapper<>();
+        if (name != null && !name.isBlank()) {
+            wrapper.like(BargainActivity::getName, name);
+        }
         if (status != null) {
             wrapper.eq(BargainActivity::getStatus, status);
         }

@@ -46,7 +46,8 @@
       >
         <el-table-column prop="name" label="分类名称" min-width="200">
           <template #default="{ row }">
-            <el-icon v-if="row.icon" style="margin-right: 8px;"><img :src="row.icon" style="width: 20px; height: 20px;" /></el-icon>
+            <img v-if="row.icon" :src="fixImageUrl(row.icon)" style="width: 20px; height: 20px; vertical-align: middle; margin-right: 8px;" />
+            <el-icon v-else style="margin-right: 8px; vertical-align: middle; color: #909399;"><Menu /></el-icon>
             {{ row.name }}
           </template>
         </el-table-column>
@@ -108,7 +109,7 @@
             :show-file-list="false"
             :on-success="handleIconSuccess"
           >
-            <img v-if="form.icon" :src="form.icon" class="icon-preview" />
+            <img v-if="form.icon" :src="fixImageUrl(form.icon)" class="icon-preview" />
             <el-icon v-else class="icon-uploader-icon"><Plus /></el-icon>
           </el-upload>
         </el-form-item>
@@ -139,9 +140,22 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted, onActivated } from 'vue'
-import { Search, Refresh, Plus } from '@element-plus/icons-vue'
+import { Search, Refresh, Plus, Menu } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getCategoryList, createCategory, updateCategory, deleteCategory, updateCategoryShow } from '@/api/category'
+
+// 将绝对URL转为相对路径，确保通过Vite代理访问
+const fixImageUrl = (url) => {
+  if (!url) return ''
+  // 如果是绝对地址（如 http://localhost:8080/uploads/...），提取相对路径
+  try {
+    const urlObj = new URL(url)
+    return urlObj.pathname
+  } catch {
+    // 不是完整URL，直接返回
+    return url
+  }
+}
 
 // 上传请求头（认证）
 const uploadHeaders = computed(() => ({ Authorization: `Bearer ${localStorage.getItem('token')}` }))

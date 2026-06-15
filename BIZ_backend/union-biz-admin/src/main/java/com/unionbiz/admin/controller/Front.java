@@ -14,7 +14,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import com.unionbiz.admin.service.FileUploadService;
 
 /**
  * 前台用户中心接口控制器
@@ -22,15 +25,17 @@ import org.springframework.web.bind.annotation.*;
  *
  * @author UnionBiz Team
  */
+@Slf4j
 @RestController
 @RequestMapping("/api/v1/front/user")
 @RequiredArgsConstructor
 @Tag(name = "前台用户中心", description = "用户端个人信息、余额记录、佣金记录")
-public class FrontUserController {
+public class Front {
 
     private final FrontUserService frontUserService;
     private final UserBalanceLogMapper userBalanceLogMapper;
     private final DistributionUserMapper distributionUserMapper;
+    private final FileUploadService fileUploadService;
 
     @Data
     public static class UpdateUserRequest {
@@ -50,6 +55,19 @@ public class FrontUserController {
                               @RequestBody UpdateUserRequest request) {
         frontUserService.updateUserInfo(userId, request.getNickname(), request.getAvatar());
         return R.ok();
+    }
+
+    @PostMapping("/avatar")
+    @Operation(summary = "上传头像", description = "上传用户头像图片，返回图片URL")
+    public R<String> uploadAvatar(@RequestAttribute("userId") Long userId,
+                                  @RequestParam("file") MultipartFile file) {
+        log.info("头像上传请求，userId: {}, fileName: {}, size: {}, contentType: {}",
+                userId,
+                file != null ? file.getOriginalFilename() : "null",
+                file != null ? file.getSize() : 0,
+                file != null ? file.getContentType() : "null");
+        String url = fileUploadService.uploadImage(file, null, null, null, null);
+        return R.ok(url);
     }
 
     @GetMapping("/balance/log")

@@ -27,6 +27,28 @@ export function deleteSeckill(id) {
   return request({ url: `/marketing/seckill/${id}`, method: 'delete' })
 }
 
+// ========== 秒杀商品 ==========
+
+/** 查询活动下的秒杀商品列表 */
+export function getSeckillProducts(activityId) {
+  return request({ url: `/marketing/seckill/${activityId}/products`, method: 'get' })
+}
+
+/** 新增秒杀商品 */
+export function createSeckillProduct(data) {
+  return request({ url: '/marketing/seckill/product', method: 'post', data })
+}
+
+/** 修改秒杀商品 */
+export function updateSeckillProduct(id, data) {
+  return request({ url: `/marketing/seckill/product/${id}`, method: 'put', data })
+}
+
+/** 删除秒杀商品 */
+export function deleteSeckillProduct(id) {
+  return request({ url: `/marketing/seckill/product/${id}`, method: 'delete' })
+}
+
 // ========== 砍价管理 ==========
 
 /** 砍价活动列表 */

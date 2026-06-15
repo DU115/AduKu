@@ -14,17 +14,17 @@
       </view>
       <view class="address-info">
         <view class="address-top">
-          <text class="address-name">{{ order.realName }}</text>
-          <text class="address-phone">{{ order.userPhone }}</text>
+          <text class="address-name">{{ order.receiverName }}</text>
+          <text class="address-phone">{{ order.receiverPhone }}</text>
         </view>
-        <text class="address-detail">{{ order.userAddress }}</text>
+        <text class="address-detail">{{ order.receiverAddress }}</text>
       </view>
     </view>
 
     <!-- 商品信息 -->
     <view class="goods-section">
       <view class="goods-item" v-for="(item, idx) in orderProducts" :key="idx">
-        <image :src="item.image" mode="aspectFill" class="goods-image" />
+        <image :src="item.productImage || item.image" mode="aspectFill" class="goods-image" />
         <view class="goods-info">
           <text class="goods-name">{{ item.productName }}</text>
           <text class="goods-sku" v-if="item.skuInfo">{{ item.skuInfo }}</text>
@@ -64,7 +64,7 @@
     <view class="info-section">
       <view class="info-item">
         <text class="info-label">订单号</text>
-        <text class="info-value">{{ order.orderId }}</text>
+        <text class="info-value">{{ order.orderNo }}</text>
         <text class="copy-btn" @click="copyOrderNo">复制</text>
       </view>
       <view class="info-item">
@@ -75,18 +75,72 @@
         <text class="info-label">付款时间</text>
         <text class="info-value">{{ order.payTime }}</text>
       </view>
-      <view class="info-item" v-if="order.deliverySn">
+      <view class="info-item" v-if="order.logisticsNo">
         <text class="info-label">物流单号</text>
-        <text class="info-value">{{ order.deliverySn }}</text>
+        <text class="info-value">{{ order.logisticsNo }}</text>
       </view>
     </view>
 
     <!-- 底部操作栏 -->
-    <view class="bottom-bar" v-if="order.status === 0 || order.status === 2 || order.status === 6">
+    <view class="bottom-bar" v-if="order.status === 0 || order.status === 1 || order.status === 2 || order.status === 3 || order.status === 6 || order.status === 7">
       <view v-if="order.status === 0" class="action-btn" @click="cancelOrd">取消订单</view>
       <view v-if="order.status === 0" class="action-btn primary" @click="payOrd">去付款</view>
+      <view v-if="order.status === 1 || order.status === 2" class="action-btn" @click="showRefundModal = true">申请退款</view>
       <view v-if="order.status === 2" class="action-btn primary" @click="confirmOrd">确认收货</view>
-      <view v-if="order.status === 6" class="action-btn" @click="goDetail">退款详情</view>
+      <view v-if="order.status === 3" class="action-btn primary" @click="goComment">去评价</view>
+      <view v-if="order.status === 6" class="action-btn disabled">退款审核中</view>
+      <view v-if="order.status === 7" class="action-btn disabled">已退款</view>
+    </view>
+
+    <!-- 退款弹窗 -->
+    <view class="refund-mask" v-if="showRefundModal" @click.self="showRefundModal = false">
+      <view class="refund-modal">
+        <view class="refund-header">
+          <text class="refund-title">申请退款</text>
+          <text class="refund-close" @click="showRefundModal = false">✕</text>
+        </view>
+
+        <view class="refund-amount">
+          <text class="refund-amount-label">退款金额</text>
+          <text class="refund-amount-value">¥{{ order.payPrice }}</text>
+        </view>
+
+        <view class="refund-reasons">
+          <text class="refund-reasons-label">退款原因</text>
+          <view class="refund-reason-list">
+            <view
+              v-for="(item, idx) in reasonOptions"
+              :key="idx"
+              class="refund-reason-item"
+              :class="{ active: selectedReason === item }"
+              @click="selectedReason = item"
+            >
+              <text class="reason-text">{{ item }}</text>
+              <view class="reason-check" v-if="selectedReason === item">✓</view>
+            </view>
+          </view>
+        </view>
+
+        <view class="refund-other" v-if="selectedReason === '其他原因'">
+          <textarea
+            class="refund-textarea"
+            v-model="customReason"
+            placeholder="请详细描述退款原因..."
+            maxlength="200"
+            :auto-height="false"
+          />
+          <text class="refund-textarea-count">{{ customReason.length }}/200</text>
+        </view>
+
+        <view class="refund-tip">
+          <text class="refund-tip-text">退款申请提交后，库存将自动恢复</text>
+        </view>
+
+        <view class="refund-actions">
+          <view class="refund-cancel-btn" @click="showRefundModal = false">取消</view>
+          <view class="refund-submit-btn" @click="submitRefund">确认提交</view>
+        </view>
+      </view>
     </view>
   </view>
 </template>
@@ -94,11 +148,23 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { getOrderDetail, cancelOrder, confirmOrder, payOrder } from '@/api/order'
+import { getOrderDetail, cancelOrder, confirmOrder, applyRefund } from '@/api/order'
 
 const orderId = ref(null)
 const order = ref({})
 const orderProducts = ref([])
+
+// 退款弹窗相关
+const showRefundModal = ref(false)
+const selectedReason = ref('')
+const customReason = ref('')
+const reasonOptions = [
+  '不想要了/买错了',
+  '商品质量问题',
+  '商品与描述不符',
+  '收到商品损坏',
+  '其他原因'
+]
 
 const statusIcon = computed(() => {
   const map = { 0: '💰', 1: '📦', 2: '🚚', 3: '✅', 4: '🎉', 5: '❌', 6: '⏳', 7: '↩️' }
@@ -128,7 +194,7 @@ const loadDetail = async () => {
 }
 
 const copyOrderNo = () => {
-  uni.setClipboardData({ data: order.value.orderId })
+  uni.setClipboardData({ data: order.value.orderNo })
 }
 
 const cancelOrd = () => {
@@ -157,8 +223,45 @@ const confirmOrd = () => {
   })
 }
 
+// 提交退款
+const submitRefund = async () => {
+  if (!selectedReason.value) {
+    uni.showToast({ title: '请选择退款原因', icon: 'none' })
+    return
+  }
+  let reason = selectedReason.value
+  if (reason === '其他原因') {
+    if (!customReason.value.trim()) {
+      uni.showToast({ title: '请填写退款原因', icon: 'none' })
+      return
+    }
+    reason = customReason.value.trim()
+  }
+  try {
+    await applyRefund(orderId.value, { reason })
+    showRefundModal.value = false
+    selectedReason.value = ''
+    customReason.value = ''
+    uni.showToast({ title: '退款申请已提交', icon: 'success' })
+    loadDetail()
+  } catch (e) {
+    console.error('退款申请失败', e)
+  }
+}
+
 const payOrd = () => {
   uni.navigateTo({ url: `/pages/order/pay?orderId=${order.value.id}&totalPrice=${order.value.payPrice}` })
+}
+
+const goComment = () => {
+  if (orderProducts.value.length > 0) {
+    const firstProduct = orderProducts.value[0]
+    uni.navigateTo({
+      url: `/pages/comment/submit?productId=${firstProduct.productId || firstProduct.id}&orderId=${order.value.id}`
+    })
+  } else {
+    uni.showToast({ title: '暂无可评价商品', icon: 'none' })
+  }
 }
 
 onLoad((options) => {
@@ -202,4 +305,119 @@ onLoad((options) => {
 .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; height: 100rpx; background: #fff; display: flex; align-items: center; justify-content: flex-end; gap: 16rpx; padding: 0 24rpx; border-top: 1rpx solid #eee; z-index: 100; }
 .action-btn { padding: 14rpx 40rpx; border: 1rpx solid #ddd; border-radius: 36rpx; font-size: 26rpx; color: #666; }
 .action-btn.primary { border-color: #ff6b35; color: #ff6b35; background: #fff5f0; }
+.action-btn.disabled { opacity: 0.5; pointer-events: none; }
+
+/* 退款弹窗 */
+.refund-mask {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.refund-modal {
+  width: 100%;
+  background: #fff;
+  border-radius: 24rpx 24rpx 0 0;
+  padding: 0 0 env(safe-area-inset-bottom) 0;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+.refund-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 32rpx 32rpx 20rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+.refund-title { font-size: 34rpx; font-weight: bold; color: #333; }
+.refund-close { font-size: 36rpx; color: #999; padding: 10rpx; }
+.refund-amount {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 28rpx 32rpx;
+  background: #fff8f5;
+  margin: 0 32rpx;
+  margin-top: 24rpx;
+  border-radius: 16rpx;
+}
+.refund-amount-label { font-size: 28rpx; color: #666; }
+.refund-amount-value { font-size: 40rpx; font-weight: bold; color: #ff6b35; }
+.refund-reasons { padding: 24rpx 32rpx 0; }
+.refund-reasons-label { font-size: 28rpx; color: #333; font-weight: bold; display: block; margin-bottom: 20rpx; }
+.refund-reason-list { display: flex; flex-direction: column; gap: 16rpx; }
+.refund-reason-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24rpx 28rpx;
+  background: #f7f7f7;
+  border-radius: 16rpx;
+  border: 2rpx solid transparent;
+  transition: all 0.2s;
+}
+.refund-reason-item.active {
+  background: #fff5f0;
+  border-color: #ff6b35;
+}
+.reason-text { font-size: 28rpx; color: #333; }
+.reason-check {
+  width: 40rpx;
+  height: 40rpx;
+  background: #ff6b35;
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22rpx;
+  font-weight: bold;
+}
+.refund-other { padding: 20rpx 32rpx 0; position: relative; }
+.refund-textarea {
+  width: 100%;
+  height: 160rpx;
+  background: #f7f7f7;
+  border-radius: 16rpx;
+  padding: 20rpx;
+  font-size: 28rpx;
+  color: #333;
+  box-sizing: border-box;
+}
+.refund-textarea-count {
+  position: absolute;
+  right: 48rpx;
+  bottom: 16rpx;
+  font-size: 22rpx;
+  color: #ccc;
+}
+.refund-tip { padding: 20rpx 32rpx; }
+.refund-tip-text { font-size: 22rpx; color: #999; }
+.refund-actions {
+  display: flex;
+  gap: 20rpx;
+  padding: 20rpx 32rpx 28rpx;
+}
+.refund-cancel-btn {
+  flex: 1;
+  text-align: center;
+  padding: 24rpx 0;
+  border: 1rpx solid #ddd;
+  border-radius: 44rpx;
+  font-size: 30rpx;
+  color: #666;
+}
+.refund-submit-btn {
+  flex: 2;
+  text-align: center;
+  padding: 24rpx 0;
+  background: linear-gradient(135deg, #ff6b35, #ff8c5a);
+  border-radius: 44rpx;
+  font-size: 30rpx;
+  color: #fff;
+  font-weight: bold;
+}
 </style>

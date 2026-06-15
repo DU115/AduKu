@@ -1,0 +1,1 @@
+UPDATE user SET status=1 WHERE phone='13800000000';

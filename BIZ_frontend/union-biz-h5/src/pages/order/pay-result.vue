@@ -9,6 +9,7 @@
     <view class="action-section">
       <view v-if="isSuccess" class="action-btn primary" @click="viewOrder">查看订单</view>
       <view v-else class="action-btn primary" @click="retryPay">重新支付</view>
+      <view v-if="isSuccess" class="action-btn" @click="goCart">继续购物</view>
       <view class="action-btn" @click="goHome">返回首页</view>
     </view>
   </view>
@@ -27,6 +28,10 @@ const viewOrder = () => {
 
 const retryPay = () => {
   uni.navigateBack()
+}
+
+const goCart = () => {
+  uni.switchTab({ url: '/pages/cart/cart' })
 }
 
 const goHome = () => {

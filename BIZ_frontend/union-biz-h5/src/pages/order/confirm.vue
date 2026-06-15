@@ -19,7 +19,7 @@
     <!-- 商品清单 -->
     <view class="goods-section">
       <view class="goods-item" v-for="item in cartList" :key="item.id">
-        <image :src="item.image" mode="aspectFill" class="goods-image" />
+        <image :src="item.productImage" mode="aspectFill" class="goods-image" />
         <view class="goods-info">
           <text class="goods-name">{{ item.productName }}</text>
           <text class="goods-sku" v-if="item.skuInfo">{{ item.skuInfo }}</text>
@@ -43,7 +43,7 @@
     <view class="integral-section">
       <view class="integral-left">
         <text class="section-label">积分抵扣</text>
-        <text class="integral-info">可用{{ userIntegral }}积分，抵¥{{ integralMoney }}</text>
+        <text class="integral-info">可用{{ userIntegral }}积分，抵¥{{ integralDeduct }}</text>
       </view>
       <switch :checked="useIntegral" @change="useIntegral = $event.detail.value" color="#ff6b35" />
     </view>
@@ -51,7 +51,7 @@
     <!-- 运费 -->
     <view class="freight-section">
       <text class="section-label">运费</text>
-      <text class="freight-text">{{ freight > 0 ? '¥' + freight : '免运费' }}</text>
+      <text class="freight-text">{{ computedFreight > 0 ? '¥' + computedFreight : '免运费' }}</text>
     </view>
 
     <!-- 备注 -->
@@ -76,7 +76,7 @@
       </view>
       <view class="total-item">
         <text>运费</text>
-        <text>{{ freight > 0 ? '¥' + freight : '免运费' }}</text>
+        <text>{{ computedFreight > 0 ? '¥' + computedFreight : '免运费' }}</text>
       </view>
     </view>
 
@@ -97,25 +97,26 @@ import { onLoad } from '@dcloudio/uni-app'
 import { getCartList } from '@/api/cart'
 import { getAddressList } from '@/api/address'
 import { createOrder } from '@/api/order'
+import { useCartStore } from '@/stores/cart'
 
+const cartStore = useCartStore()
 const cartList = ref([])
 const address = ref(null)
 const remark = ref('')
+const submitting = ref(false)
 const useIntegral = ref(false)
 const userIntegral = ref(1000)
 const selectedCoupon = ref(null)
 const couponDiscount = ref(0)
 const showCouponPicker = ref(false)
-const freight = ref(0)
 
-const goodsTotal = computed(() => cartList.value.reduce((sum, i) => sum + i.price * i.num, 0).toFixed(2))
-const integralDeduct = computed(() => useIntegral.value ? (Math.floor(userIntegral.value / 100) * 1).toFixed(2) * 1 : 0)
+const goodsTotal = computed(() => cartList.value.reduce((sum, i) => sum + Number(i.price) * i.num, 0))
+const integralDeduct = computed(() => useIntegral.value ? Math.floor(userIntegral.value / 100) * 1 : 0)
+const computedFreight = computed(() => goodsTotal.value >= 99 ? 0 : 10)
 const payTotal = computed(() => {
-  let total = goodsTotal.value - couponDiscount.value - integralDeduct.value + freight.value
+  let total = goodsTotal.value - couponDiscount.value - integralDeduct.value + computedFreight.value
   if (total < 0) total = 0
-  // 满99包邮
-  freight.value = goodsTotal.value >= 99 ? 0 : 10
-  return (total + freight.value).toFixed(2)
+  return total.toFixed(2)
 })
 
 // 加载购物车选中商品
@@ -153,6 +154,7 @@ const selectAddress = () => {
 
 // 提交订单
 const submitOrder = async () => {
+  if (submitting.value) return
   if (!address.value) {
     uni.showToast({ title: '请选择收货地址', icon: 'none' })
     return
@@ -161,6 +163,8 @@ const submitOrder = async () => {
     uni.showToast({ title: '购物车为空', icon: 'none' })
     return
   }
+  submitting.value = true
+  uni.showLoading({ title: '提交中...' })
   try {
     const res = await createOrder({
       addressId: address.value.id,
@@ -170,10 +174,17 @@ const submitOrder = async () => {
       remark: remark.value
     })
     if (res.code === 200) {
+      // 订单创建成功，后端已清理已下单的购物车项，同步前端购物车Store
+      const orderedNum = cartList.value.reduce((sum, i) => sum + i.num, 0)
+      cartStore.decrement(orderedNum)
+      uni.hideLoading()
       uni.redirectTo({ url: `/pages/order/pay?orderId=${res.data.id}&totalPrice=${res.data.payPrice || payTotal.value}` })
     }
   } catch (e) {
+    uni.hideLoading()
     console.error('创建订单失败', e)
+  } finally {
+    submitting.value = false
   }
 }
 

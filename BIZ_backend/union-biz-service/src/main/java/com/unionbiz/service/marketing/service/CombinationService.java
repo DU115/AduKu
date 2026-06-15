@@ -19,8 +19,11 @@ import org.springframework.stereotype.Service;
 @Service
 public class CombinationService extends ServiceImpl<CombinationActivityMapper, CombinationActivity> {
 
-    public Page<CombinationActivity> getPage(PageParam pageParam, Integer status) {
+    public Page<CombinationActivity> getPage(PageParam pageParam, String name, Integer status) {
         LambdaQueryWrapper<CombinationActivity> wrapper = new LambdaQueryWrapper<>();
+        if (name != null && !name.isBlank()) {
+            wrapper.like(CombinationActivity::getName, name);
+        }
         if (status != null) {
             wrapper.eq(CombinationActivity::getStatus, status);
         }

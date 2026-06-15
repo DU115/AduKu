@@ -15,6 +15,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -207,9 +208,11 @@ public class FileUploadService {
             String extension = getExtension(originalFilename);
             String newFilename = UUID.randomUUID().toString().replace("-", "") + extension;
 
-            // 保存文件
+            // 保存文件（使用 Files.copy 代替 transferTo，避免相对路径解析到 Tomcat 临时目录）
             Path targetPath = targetDir.resolve(newFilename);
-            file.transferTo(targetPath.toFile());
+            try (InputStream is = file.getInputStream()) {
+                Files.copy(is, targetPath, StandardCopyOption.REPLACE_EXISTING);
+            }
 
             // 返回访问URL
             return baseUrl + "/" + relativePath + "/" + newFilename;

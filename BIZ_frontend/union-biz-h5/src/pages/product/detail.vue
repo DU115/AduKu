@@ -1,7 +1,7 @@
 <template>
   <view class="detail-page">
     <!-- 商品图片轮播 -->
-    <swiper class="banner" indicator-dots autoplay circular :interval="3000" v-if="product.sliderImage">
+    <swiper class="banner" indicator-dots autoplay circular :interval="3000" v-if="sliderImages.length > 0">
       <swiper-item v-for="(img, index) in sliderImages" :key="index">
         <image :src="img" mode="aspectFill" class="banner-image" @click="previewImage(index)" />
       </swiper-item>
@@ -52,7 +52,26 @@
           <text class="comment-nickname">{{ item.nickname || '匿名用户' }}</text>
           <text class="comment-time">{{ item.createTime }}</text>
         </view>
-        <text class="comment-content">{{ item.comment }}</text>
+        <view class="comment-stars" v-if="item.star">
+          <uni-icons
+            v-for="s in 5"
+            :key="s"
+            :type="s <= item.star ? 'star-filled' : 'star'"
+            size="14"
+            :color="s <= item.star ? '#ff6b35' : '#ddd'"
+          />
+        </view>
+        <text class="comment-content">{{ item.content || item.comment }}</text>
+        <view class="comment-images" v-if="item.pictures && item.pictures.length > 0">
+          <image
+            v-for="(pic, pIdx) in item.pictures"
+            :key="pIdx"
+            :src="pic"
+            mode="aspectFill"
+            class="comment-pic"
+            @click="previewCommentImage(item.pictures, pIdx)"
+          />
+        </view>
       </view>
     </view>
 
@@ -125,15 +144,9 @@ const loadProduct = async () => {
     const res = await getProductDetail(productId.value)
     if (res.code === 200) {
       product.value = res.data
-      // 解析轮播图
-      if (res.data.sliderImage) {
-        try {
-          sliderImages.value = typeof res.data.sliderImage === 'string' 
-            ? JSON.parse(res.data.sliderImage) 
-            : res.data.sliderImage
-        } catch {
-          sliderImages.value = [res.data.image]
-        }
+      // 解析轮播图（优先使用images图片集，fallback到image主图）
+      if (res.data.images && res.data.images.length > 0) {
+        sliderImages.value = res.data.images
       } else if (res.data.image) {
         sliderImages.value = [res.data.image]
       }
@@ -242,9 +255,17 @@ const goHome = () => {
   uni.switchTab({ url: '/pages/index/index' })
 }
 
-// 跳转评论列表
+// 跳转评论列表（加载更多评论）
 const goCommentList = () => {
-  // 评论列表在同一页面展示
+  uni.navigateTo({ url: `/pages/comment/list?productId=${productId.value}` })
+}
+
+// 预览评论图片
+const previewCommentImage = (pics, index) => {
+  uni.previewImage({
+    current: index,
+    urls: pics
+  })
 }
 
 onLoad((options) => {
@@ -392,10 +413,26 @@ onLoad((options) => {
   font-size: 22rpx;
   color: #999;
 }
+.comment-stars {
+  display: flex;
+  gap: 4rpx;
+  margin-bottom: 8rpx;
+}
 .comment-content {
   font-size: 26rpx;
   color: #666;
   line-height: 1.5;
+}
+.comment-images {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 12rpx;
+  flex-wrap: wrap;
+}
+.comment-pic {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 8rpx;
 }
 /* 底部操作栏 */
 .bottom-bar {

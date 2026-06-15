@@ -45,6 +45,9 @@ unpackage/
 .env.local
 .env.*.local
 
+# 上传文件
+uploads/
+
 # 编译产物
 *.class
 *.o

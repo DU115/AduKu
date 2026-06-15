@@ -146,13 +146,28 @@ public class FrontSeckillService {
         for (SeckillProduct sp : spPage.getRecords()) {
             Map<String, Object> map = new LinkedHashMap<>();
             Product product = productMapper.selectById(sp.getProductId());
-            map.put("seckillProduct", sp);
-            map.put("product", product);
-            map.put("activity", activityMap.get(sp.getActivityId()));
+            // 扁平化字段，便于前端直接使用
+            map.put("id", sp.getId());
+            map.put("seckillProductId", sp.getId());
+            map.put("activityId", sp.getActivityId());
+            if (product != null) {
+                map.put("productId", product.getId());
+                map.put("name", product.getName());
+                map.put("productName", product.getName());
+                map.put("image", product.getImage());
+                map.put("productImage", product.getImage());
+                map.put("price", product.getPrice());
+            }
+            map.put("seckillPrice", sp.getSeckillPrice());
+            map.put("seckillStock", sp.getSeckillStock());
+            map.put("sort", sp.getSort());
             // 从Redis获取剩余库存
             String stockKey = CacheConstants.SECKILL_STOCK_PREFIX + sp.getId();
             Object cachedStock = cacheService.get(stockKey);
-            map.put("remainStock", cachedStock != null ? Integer.parseInt(cachedStock.toString()) : sp.getSeckillStock());
+            int remainStock = cachedStock != null ? Integer.parseInt(cachedStock.toString()) : sp.getSeckillStock();
+            map.put("remainStock", remainStock);
+            map.put("stock", remainStock);
+            map.put("activity", activityMap.get(sp.getActivityId()));
             records.add(map);
         }
         resultPage.setRecords(records);

@@ -1,25 +1,21 @@
 package com.unionbiz.admin.modules.marketing.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.unionbiz.admin.modules.marketing.service.CouponService;
 import com.unionbiz.admin.modules.marketing.vo.CouponVO;
 import com.unionbiz.common.dto.PageParam;
 import com.unionbiz.common.dto.R;
-import com.unionbiz.common.enums.ResultCodeEnum;
 import com.unionbiz.common.exception.BusinessException;
 import com.unionbiz.service.marketing.entity.Coupon;
-import com.unionbiz.service.marketing.mapper.CouponMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
- * 优惠券管理服务实现类
+ * 优惠券管理服务实现
+ * <p>桥接 admin 模块的 CouponService 接口与 service 层的 CouponService</p>
  *
  * @author UnionBiz Team
  */
@@ -28,77 +24,60 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class CouponServiceImpl implements CouponService {
 
-    private final CouponMapper couponMapper;
+    private final com.unionbiz.service.marketing.service.CouponService couponCoreService;
 
-    private static final Map<Integer, String> TYPE_TEXT_MAP = Map.of(
-            1, "满减券",
-            2, "折扣券",
-            3, "立减券"
-    );
-
+    @SuppressWarnings("unchecked")
     @Override
     public R<List<CouponVO>> listCoupons(PageParam pageParam, String name, Integer type, Integer status) {
-        LambdaQueryWrapper<Coupon> wrapper = new LambdaQueryWrapper<>();
-        wrapper.like(name != null && !name.isEmpty(), Coupon::getName, name);
-        wrapper.eq(type != null, Coupon::getType, type);
-        wrapper.eq(status != null, Coupon::getStatus, status);
-        wrapper.eq(Coupon::getDelFlag, 0);
-        wrapper.orderByDesc(Coupon::getCreateTime);
-
-        Page<Coupon> page = new Page<>(pageParam.getPageNum(), pageParam.getPageSize());
-        Page<Coupon> result = couponMapper.selectPage(page, wrapper);
-
-        List<CouponVO> voList = result.getRecords().stream().map(this::convertToVO).collect(Collectors.toList());
-        return R.ok(voList);
+        Page<Coupon> page = couponCoreService.getCouponPage(pageParam, name, type, status);
+        List<CouponVO> voList = page.getRecords().stream().map(this::toVO).toList();
+        // 使用 R.ok() 包装分页结果，前端通过 res.data.records 和 res.data.total 取值
+        Page<CouponVO> voPage = new Page<>(page.getCurrent(), page.getSize(), page.getTotal());
+        voPage.setRecords(voList);
+        return (R<List<CouponVO>>) (R<?>) R.ok(voPage);
     }
 
     @Override
     public CouponVO getCouponById(Long id) {
-        Coupon coupon = couponMapper.selectById(id);
-        if (coupon == null || coupon.getDelFlag() == 1) {
-            throw new BusinessException(ResultCodeEnum.COUPON_NOT_FOUND);
+        Coupon coupon = couponCoreService.getById(id);
+        if (coupon == null) {
+            throw new BusinessException("优惠券不存在");
         }
-        return convertToVO(coupon);
+        return toVO(coupon);
     }
 
     @Override
     public Long createCoupon(Coupon coupon) {
-        coupon.setReceiveCount(0);
-        coupon.setUseCount(0);
-        coupon.setDelFlag(0);
-        couponMapper.insert(coupon);
-        log.info("创建优惠券成功，ID: {}, 名称: {}", coupon.getId(), coupon.getName());
+        couponCoreService.addCoupon(coupon);
         return coupon.getId();
     }
 
     @Override
     public void updateCoupon(Long id, Coupon coupon) {
-        Coupon existing = couponMapper.selectById(id);
-        if (existing == null || existing.getDelFlag() == 1) {
-            throw new BusinessException(ResultCodeEnum.COUPON_NOT_FOUND);
-        }
         coupon.setId(id);
-        couponMapper.updateById(coupon);
-        log.info("更新优惠券成功，ID: {}", id);
+        couponCoreService.updateCoupon(coupon);
     }
 
     @Override
     public void deleteCoupon(Long id) {
-        Coupon coupon = couponMapper.selectById(id);
-        if (coupon == null || coupon.getDelFlag() == 1) {
-            throw new BusinessException(ResultCodeEnum.COUPON_NOT_FOUND);
-        }
-        // 使用 deleteById 让 MyBatis-Plus @TableLogic 正确处理逻辑删除
-        couponMapper.deleteById(id);
-        log.info("删除优惠券成功，ID: {}", id);
+        couponCoreService.deleteCoupon(id);
     }
 
-    private CouponVO convertToVO(Coupon coupon) {
+    /**
+     * 实体转VO
+     */
+    private CouponVO toVO(Coupon coupon) {
+        String typeText = switch (coupon.getType()) {
+            case 1 -> "满减";
+            case 2 -> "折扣";
+            case 3 -> "立减";
+            default -> "未知";
+        };
         return CouponVO.builder()
                 .id(coupon.getId())
                 .name(coupon.getName())
                 .type(coupon.getType())
-                .typeText(TYPE_TEXT_MAP.getOrDefault(coupon.getType(), "未知"))
+                .typeText(typeText)
                 .amount(coupon.getAmount())
                 .minAmount(coupon.getMinAmount())
                 .totalCount(coupon.getTotalCount())

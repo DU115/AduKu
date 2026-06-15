@@ -1,5 +1,6 @@
 package com.unionbiz.admin.modules.order.service;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.unionbiz.admin.modules.order.dto.DeliverDTO;
 import com.unionbiz.admin.modules.order.dto.OrderQueryDTO;
 import com.unionbiz.admin.modules.order.vo.OrderVO;
@@ -20,7 +21,7 @@ public interface OrderService {
      * @param queryDTO 查询条件
      * @return 订单列表
      */
-    R<List<OrderVO>> listOrders(OrderQueryDTO queryDTO);
+    R<Page<OrderVO>> listOrders(OrderQueryDTO queryDTO);
 
     /**
      * 根据ID查询订单详情

@@ -20,7 +20,7 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="fetchList">搜索</el-button>
-          <el-button @click="queryParams.pageNum=1;queryParams.status=null;queryParams.orderNo='';fetchList()">重置</el-button>
+          <el-button @click="queryParams.pageNum=1;queryParams.status=null;queryParams.orderNo=null;fetchList()">重置</el-button>
         </el-form-item>
       </el-form>
       <el-table v-loading="loading" :data="list" border stripe>
@@ -115,7 +115,7 @@ import { getOrderList, getOrderById, deliverOrder, auditRefund } from '@/api/ord
 const loading = ref(false)
 const list = ref([])
 const total = ref(0)
-const queryParams = reactive({ pageNum: 1, pageSize: 10, orderNo: '', status: null })
+const queryParams = reactive({ pageNum: 1, pageSize: 10, orderNo: null, status: null })
 
 const detailVisible = ref(false)
 const detail = ref(null)
@@ -136,7 +136,11 @@ const statusTag = (s) => ({ 0:'warning', 1:'primary', 2:'', 3:'info', 4:'success
 
 const fetchList = async () => {
   loading.value = true
-  try { const res = await getOrderList(queryParams); list.value = res.data || []; total.value = res.data?.length || 0 } catch(e){ console.error(e) } finally { loading.value = false }
+  try {
+    const res = await getOrderList(queryParams)
+    list.value = res.data?.records || res.data || []
+    total.value = res.data?.total || (Array.isArray(res.data) ? res.data.length : 0)
+  } catch(e) { console.error(e) } finally { loading.value = false }
 }
 
 const handleDetail = async (row) => {
@@ -156,7 +160,7 @@ const submitDeliver = async () => {
 const handleRefund = (row) => { refundId.value = row.id; refundAction.value = 'approve'; refundRemark.value = ''; refundVisible.value = true }
 const submitRefund = async () => {
   submitting.value = true
-  try { await auditRefund(refundId.value, { status: refundAction.value === 'approve' ? 1 : 2, remark: refundRemark.value }); ElMessage.success('审核成功'); refundVisible.value = false; fetchList() } catch(e){ console.error(e) } finally { submitting.value = false }
+  try { await auditRefund(refundId.value, { agree: refundAction.value === 'approve', remark: refundRemark.value }); ElMessage.success('审核成功'); refundVisible.value = false; fetchList() } catch(e){ console.error(e) } finally { submitting.value = false }
 }
 
 onMounted(fetchList)

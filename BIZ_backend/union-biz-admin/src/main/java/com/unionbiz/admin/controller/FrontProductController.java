@@ -10,8 +10,16 @@ import com.unionbiz.service.product.service.FrontProductService;
 import com.unionbiz.service.user.entity.UserFavorite;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import com.unionbiz.admin.service.FileUploadService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.HashMap;
 import java.util.List;
@@ -30,6 +38,7 @@ import java.util.Map;
 public class FrontProductController {
 
     private final FrontProductService frontProductService;
+    private final FileUploadService fileUploadService;
 
     @GetMapping("/list")
     @Operation(summary = "商品列表", description = "分页查询上架商品列表，支持分类筛选、关键词搜索、排序")
@@ -92,5 +101,44 @@ public class FrontProductController {
                                               @RequestAttribute("userId") Long userId) {
         Page<UserFavorite> page = frontProductService.getFavoriteList(userId, pageParam);
         return R.ok(page);
+    }
+
+    @PostMapping("/comment/image")
+    @Operation(summary = "评论图片上传", description = "上传评论图片，返回图片URL")
+    public R<String> uploadCommentImage(@RequestAttribute("userId") Long userId,
+                                         @RequestParam("file") MultipartFile file) {
+        String url = fileUploadService.uploadImage(file, null, null, null, null);
+        return R.ok(url);
+    }
+
+    @PostMapping("/comment")
+    @Operation(summary = "提交评论", description = "用户对已购商品提交评论")
+    public R<ProductComment> submitComment(@RequestAttribute("userId") Long userId,
+                                           @Valid @RequestBody CommentRequest request) {
+        ProductComment comment = frontProductService.addComment(
+                userId, request.getProductId(), request.getOrderId(),
+                request.getStar(), request.getContent(), request.getPictures());
+        return R.ok(comment);
+    }
+
+    /**
+     * 评论提交请求体
+     */
+    @Data
+    public static class CommentRequest {
+        @NotNull(message = "商品ID不能为空")
+        private Long productId;
+
+        private Long orderId;
+
+        @NotNull(message = "评分不能为空")
+        @Min(value = 1, message = "评分最小为1")
+        @Max(value = 5, message = "评分最大为5")
+        private Integer star;
+
+        @NotBlank(message = "评论内容不能为空")
+        private String content;
+
+        private List<String> pictures;
     }
 }

@@ -26,7 +26,7 @@
           </template>
         </el-table-column>
         <el-table-column label="成团人数" width="100" align="center">
-          <template #default="{ row }">{{ row.combinationNum || 0 }}人</template>
+          <template #default="{ row }">{{ row.combinationCount || 0 }}人</template>
         </el-table-column>
         <el-table-column label="活动时间" min-width="200">
           <template #default="{ row }">
@@ -63,8 +63,8 @@
         <el-form-item label="拼团价" prop="combinationPrice">
           <el-input-number v-model="form.combinationPrice" :min="0" :precision="2" />
         </el-form-item>
-        <el-form-item label="成团人数" prop="combinationNum">
-          <el-input-number v-model="form.combinationNum" :min="2" :max="100" />
+        <el-form-item label="成团人数" prop="combinationCount">
+          <el-input-number v-model="form.combinationCount" :min="2" :max="100" />
         </el-form-item>
         <el-form-item label="活动时间" prop="timeRange">
           <el-date-picker v-model="form.timeRange" type="datetimerange" range-separator="至" start-placeholder="开始时间" end-placeholder="结束时间" value-format="YYYY-MM-DD HH:mm:ss" />
@@ -106,11 +106,11 @@ const editId = ref(null)
 const formRef = ref(null)
 
 const searchForm = reactive({ name: '', status: '', pageNum: 1, pageSize: 10 })
-const form = reactive({ name: '', combinationPrice: 0, combinationNum: 2, timeRange: [], sort: 0, status: 1 })
+const form = reactive({ name: '', combinationPrice: 0, combinationCount: 2, timeRange: [], sort: 0, status: 1 })
 const rules = {
   name: [{ required: true, message: '请输入活动名称', trigger: 'blur' }],
   combinationPrice: [{ required: true, message: '请输入拼团价', trigger: 'blur' }],
-  combinationNum: [{ required: true, message: '请输入成团人数', trigger: 'blur' }],
+  combinationCount: [{ required: true, message: '请输入成团人数', trigger: 'blur' }],
   timeRange: [{ required: true, message: '请选择活动时间', trigger: 'change' }]
 }
 
@@ -130,7 +130,7 @@ function handleReset() {
 
 function handleAdd() {
   editId.value = null
-  Object.assign(form, { name: '', combinationPrice: 0, combinationNum: 2, timeRange: [], sort: 0, status: 1 })
+  Object.assign(form, { name: '', combinationPrice: 0, combinationCount: 2, timeRange: [], sort: 0, status: 1 })
   dlgVisible.value = true
 }
 
@@ -139,9 +139,9 @@ async function handleEdit(row) {
   try {
     const res = await getCombinationById(row.id)
     const d = res.data || row
-    Object.assign(form, { name: d.name, combinationPrice: d.combinationPrice, combinationNum: d.combinationNum, timeRange: [d.startTime, d.endTime], sort: d.sort || 0, status: d.status })
+    Object.assign(form, { name: d.name, combinationPrice: d.combinationPrice, combinationCount: d.combinationCount, timeRange: [d.startTime, d.endTime], sort: d.sort || 0, status: d.status })
   } catch {
-    Object.assign(form, { name: row.name, combinationPrice: row.combinationPrice, combinationNum: row.combinationNum, timeRange: [row.startTime, row.endTime], sort: row.sort || 0, status: row.status })
+    Object.assign(form, { name: row.name, combinationPrice: row.combinationPrice, combinationCount: row.combinationCount, timeRange: [row.startTime, row.endTime], sort: row.sort || 0, status: row.status })
   }
   dlgVisible.value = true
 }
@@ -152,7 +152,7 @@ async function handleSubmit() {
     if (!valid) return
     submitting.value = true
     try {
-      const data = { name: form.name, combinationPrice: form.combinationPrice, combinationNum: form.combinationNum, startTime: form.timeRange[0], endTime: form.timeRange[1], sort: form.sort, status: form.status }
+      const data = { name: form.name, combinationPrice: form.combinationPrice, combinationCount: form.combinationCount, startTime: form.timeRange[0], endTime: form.timeRange[1], sort: form.sort, status: form.status }
       if (editId.value) { await updateCombination(editId.value, data); ElMessage.success('更新成功') }
       else { await createCombination(data); ElMessage.success('新增成功') }
       dlgVisible.value = false

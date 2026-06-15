@@ -42,6 +42,9 @@ public class SeckillActivity extends BaseEntity {
     @Schema(description = "轮播图")
     private String banner;
 
+    @Schema(description = "排序")
+    private Integer sort;
+
     @Schema(description = "状态：0-禁用，1-启用")
     private Integer status;
 }

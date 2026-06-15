@@ -26,9 +26,10 @@
 <script setup>
 import { ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
-import { getUserInfo, updateUserInfo } from '@/api/user'
+import { getUserInfo, updateUserInfo, uploadAvatar } from '@/api/user'
 
 const form = ref({ id: '', nickname: '', avatar: '', phone: '' })
+const uploading = ref(false)
 
 const loadInfo = async () => {
   try {
@@ -40,13 +41,29 @@ const loadInfo = async () => {
 const chooseAvatar = () => {
   uni.chooseImage({
     count: 1,
-    success: (res) => {
-      form.value.avatar = res.tempFilePaths[0]
+    success: async (res) => {
+      const tempPath = res.tempFilePaths[0]
+      uploading.value = true
+      uni.showLoading({ title: '上传中...' })
+      try {
+        const uploadRes = await uploadAvatar(tempPath)
+        form.value.avatar = uploadRes.data
+        uni.showToast({ title: '头像上传成功', icon: 'success' })
+      } catch (e) {
+        console.error('头像上传失败:', e)
+      } finally {
+        uploading.value = false
+        uni.hideLoading()
+      }
     }
   })
 }
 
 const saveProfile = async () => {
+  if (uploading.value) {
+    uni.showToast({ title: '头像上传中，请稍候', icon: 'none' })
+    return
+  }
   try {
     await updateUserInfo({ nickname: form.value.nickname, avatar: form.value.avatar })
     uni.setStorageSync('userInfo', form.value)

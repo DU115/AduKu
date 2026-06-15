@@ -41,6 +41,24 @@ public class FrontLoginController {
         private String password;
     }
 
+    @Data
+    public static class RegisterRequest {
+        private String nickname;
+        private String phone;
+        private String password;
+        private String code;
+    }
+
+    @Data
+    public static class WechatLoginRequest {
+        private String code;
+    }
+
+    @Data
+    public static class SendCodeRequest {
+        private String phone;
+    }
+
     @PostMapping("/send-code")
     @Operation(summary = "发送验证码")
     public R<Map<String, String>> sendCode(@RequestBody SendCodeRequest request) {
@@ -50,11 +68,6 @@ public class FrontLoginController {
         data.put("code", code);
         data.put("devMode", "true");
         return R.ok(data);
-    }
-
-    @Data
-    public static class SendCodeRequest {
-        private String phone;
     }
 
     @PostMapping("/login/phone")
@@ -68,6 +81,22 @@ public class FrontLoginController {
     @Operation(summary = "密码登录")
     public R<Map<String, Object>> loginByPassword(@RequestBody PasswordLoginRequest request) {
         User user = frontAuthService.loginByPassword(request.getPhone(), request.getPassword());
+        return buildLoginResult(user);
+    }
+
+    @PostMapping("/register")
+    @Operation(summary = "用户注册", description = "用户名+手机号+密码+验证码注册")
+    public R<Map<String, Object>> register(@RequestBody RegisterRequest request) {
+        User user = frontAuthService.register(
+                request.getNickname(), request.getPhone(),
+                request.getPassword(), request.getCode());
+        return buildLoginResult(user);
+    }
+
+    @PostMapping("/login/wechat")
+    @Operation(summary = "微信登录", description = "微信OAuth2.0扫码登录（待对接）")
+    public R<Map<String, Object>> loginByWechat(@RequestBody WechatLoginRequest request) {
+        User user = frontAuthService.loginByWechat(request.getCode());
         return buildLoginResult(user);
     }
 

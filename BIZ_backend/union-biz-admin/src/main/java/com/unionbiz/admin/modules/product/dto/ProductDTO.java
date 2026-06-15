@@ -83,4 +83,8 @@ public class ProductDTO implements Serializable {
     @Size(max = 500, message = "采集来源URL不能超过500个字符")
     @Schema(description = "采集来源URL")
     private String collectUrl;
+
+    @Size(max = 20, message = "商品单位不能超过20个字符")
+    @Schema(description = "商品单位（如：件、箱、盒）")
+    private String unitName;
 }
